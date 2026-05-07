@@ -1,0 +1,12 @@
+name: big3_lints
+description: "A new Flutter package project."
+version: 0.0.1
+homepage:
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  analysis_server_plugin: ^0.3.15
+  analyzer: ^13.0.0
+  flutter_lints: ^6.0.0
