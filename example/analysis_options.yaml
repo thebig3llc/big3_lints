@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+# Loads big3_lints from the parent directory so rule changes can be tested
+# without publishing. Restart the analysis server after editing the plugin.
+plugins:
+  big3_lints:
+    path: ../
