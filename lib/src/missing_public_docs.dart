@@ -67,7 +67,9 @@ class _Visitor extends SimpleAstVisitor<void> {
   /// Members of a private type are not part of the public API, so they are
   /// exempt.
   bool _isInPublicDeclaration(AstNode node) {
-    final parent = node.parent;
+    // Members sit inside a body node (e.g. `BlockClassBody`), not directly
+    // under the declaration.
+    final parent = node.thisOrAncestorOfType<CompilationUnitMember>();
     return switch (parent) {
       ClassDeclaration() => !_isPrivate(parent.namePart.typeName.lexeme),
       EnumDeclaration() => !_isPrivate(parent.namePart.typeName.lexeme),
