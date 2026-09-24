@@ -1,6 +1,6 @@
-// Every public member below should trigger `missing_public_docs`.
+// Every public type and member below should trigger `missing_public_docs`.
 
-class UserService {
+class UserService { // expect_lint: missing_public_docs
   String baseUrl = 'https://api.example.com'; // expect_lint: missing_public_docs
 
   int retries = 3, timeoutSeconds = 30; // expect_lint: missing_public_docs (x2)
@@ -18,15 +18,15 @@ class UserService {
   static UserService create() => UserService(); // expect_lint: missing_public_docs
 }
 
-mixin Loggable {
+mixin Loggable { // expect_lint: missing_public_docs
   void log(String message) {} // expect_lint: missing_public_docs
 }
 
-extension StringX on String {
+extension StringX on String { // expect_lint: missing_public_docs
   String shout() => toUpperCase(); // expect_lint: missing_public_docs
 }
 
-enum Status {
+enum Status { // expect_lint: missing_public_docs
   active,
   inactive;
 
@@ -34,7 +34,7 @@ enum Status {
 }
 
 // A regular (non-doc) comment does not count as documentation.
-class Config {
+class Config { // expect_lint: missing_public_docs
   // Not a doc comment.
   bool debug = false; // expect_lint: missing_public_docs
 
