@@ -113,21 +113,24 @@ String legacyField = '';
 
 | Rule | Default | Description |
 |------|---------|-------------|
-| `missing_public_docs` | `info`, enabled | Public methods and fields must have a doc comment. |
+| `missing_public_docs` | `info`, enabled | Public types, methods, and fields must have a doc comment. |
 
 ### `missing_public_docs`
 
-Reports public methods, getters, setters, and fields that have no
-documentation comment (`///` or `/** */`).
+Reports public types and members that have no documentation comment (`///` or
+`/** */`):
 
-The rule checks members of public classes, mixins, enums, extension types, and
-named extensions. It does **not** report:
+- classes, mixins, enums, extension types, and named extensions
+- methods, getters, setters, and fields declared in those types
+
+It does **not** report:
 
 - private members (names starting with `_`)
 - members of private types
 - members of unnamed extensions
-- top-level functions, variables, and classes
+- top-level functions and variables
 - constructors
+- `@override` of the widget methods `build` and `createState`
 - generated files. A file counts as generated if its name ends in a
   common generator suffix (`.g.dart`, `.freezed.dart`, `.gr.dart`,
   `.mocks.dart`, `.gen.dart`, `.pb*.dart`), or if the comments at the top of
@@ -136,10 +139,10 @@ named extensions. It does **not** report:
   `// ignore_for_file: type=lint`, such as `flutter gen-l10n` output, are
   also skipped.
 
-Members annotated with `@override` **are** reported.
+Other members annotated with `@override`, such as `toString`, **are** reported.
 
 ```dart
-class UserService {
+class UserService {        // missing_public_docs
   String baseUrl = '';     // missing_public_docs
   void fetchUser() {}      // missing_public_docs
 }

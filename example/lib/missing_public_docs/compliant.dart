@@ -1,5 +1,7 @@
 // Nothing in this file should trigger `missing_public_docs`.
 
+import 'package:flutter/widgets.dart';
+
 /// Documented service.
 class UserService {
   /// Base URL for API requests.
@@ -27,4 +29,19 @@ class UserService {
 mixin Loggable {
   /// Logs [message].
   void log(String message) {}
+}
+
+/// Documented stateful widget.
+class Counter extends StatefulWidget {
+  /// Creates a [Counter].
+  const Counter({super.key});
+
+  // `createState` overrides are exempt.
+  @override
+  State<Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<Counter> {
+  @override
+  Widget build(BuildContext context) => const SizedBox();
 }

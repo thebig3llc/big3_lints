@@ -6,7 +6,8 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 
-/// Reports public methods and fields that have no `///` documentation comment.
+/// Reports public types, methods and fields that have no `///` documentation
+/// comment.
 class MissingPublicDocs extends AnalysisRule {
   /// The diagnostic reported by this rule.
   static const LintCode code = LintCode(
@@ -32,6 +33,11 @@ class MissingPublicDocs extends AnalysisRule {
   ) {
     final visitor = _Visitor(this, context);
     registry.addCompilationUnit(this, visitor);
+    registry.addClassDeclaration(this, visitor);
+    registry.addEnumDeclaration(this, visitor);
+    registry.addExtensionDeclaration(this, visitor);
+    registry.addExtensionTypeDeclaration(this, visitor);
+    registry.addMixinDeclaration(this, visitor);
     registry.addMethodDeclaration(this, visitor);
     registry.addFieldDeclaration(this, visitor);
   }
@@ -61,6 +67,9 @@ class _Visitor extends SimpleAstVisitor<void> {
     caseSensitive: false,
   );
 
+  /// Widget methods that are exempt when overridden.
+  static const _widgetOverrides = {'build', 'createState'};
+
   final AnalysisRule rule;
 
   final RuleContext context;
@@ -76,10 +85,31 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   @override
+  void visitClassDeclaration(ClassDeclaration node) =>
+      _visitTypeDeclaration(node);
+
+  @override
+  void visitEnumDeclaration(EnumDeclaration node) =>
+      _visitTypeDeclaration(node);
+
+  @override
+  void visitExtensionDeclaration(ExtensionDeclaration node) =>
+      _visitTypeDeclaration(node);
+
+  @override
+  void visitExtensionTypeDeclaration(ExtensionTypeDeclaration node) =>
+      _visitTypeDeclaration(node);
+
+  @override
+  void visitMixinDeclaration(MixinDeclaration node) =>
+      _visitTypeDeclaration(node);
+
+  @override
   void visitMethodDeclaration(MethodDeclaration node) {
     if (_inGeneratedUnit) return;
     if (node.documentationComment != null) return;
     if (_isPrivate(node.name.lexeme)) return;
+    if (_isWidgetOverride(node)) return;
     if (!_isInPublicDeclaration(node)) return;
     rule.reportAtToken(node.name);
   }
@@ -96,6 +126,22 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   bool _isPrivate(String name) => name.startsWith('_');
+
+  /// Reports [node] if it is an undocumented public type declaration.
+  void _visitTypeDeclaration(CompilationUnitMember node) {
+    if (_inGeneratedUnit) return;
+    if (node.documentationComment != null) return;
+    final name = _typeName(node);
+    if (name == null || _isPrivate(name.lexeme)) return;
+    rule.reportAtToken(name);
+  }
+
+  /// Whether [node] is an `@override` of a widget lifecycle method
+  /// (`build` or `createState`), which every widget implements and which
+  /// has nothing to document.
+  bool _isWidgetOverride(MethodDeclaration node) =>
+      _widgetOverrides.contains(node.name.lexeme) &&
+      node.metadata.any((annotation) => annotation.name.name == 'override');
 
   /// Whether [unit] is generated code, based on its file name or on a
   /// "generated ... do not edit" comment at the top of the file.
@@ -121,15 +167,18 @@ class _Visitor extends SimpleAstVisitor<void> {
   bool _isInPublicDeclaration(AstNode node) {
     // Members sit inside a body node (e.g. `BlockClassBody`), not directly
     // under the declaration.
-    final parent = node.thisOrAncestorOfType<CompilationUnitMember>();
-    return switch (parent) {
-      ClassDeclaration() => !_isPrivate(parent.namePart.typeName.lexeme),
-      EnumDeclaration() => !_isPrivate(parent.namePart.typeName.lexeme),
-      ExtensionTypeDeclaration() =>
-        !_isPrivate(parent.namePart.typeName.lexeme),
-      MixinDeclaration() => !_isPrivate(parent.name.lexeme),
-      ExtensionDeclaration(:final name?) => !_isPrivate(name.lexeme),
-      _ => false,
-    };
+    final name = _typeName(node.thisOrAncestorOfType<CompilationUnitMember>());
+    return name != null && !_isPrivate(name.lexeme);
   }
+
+  /// The name of [declaration] if it is a class, enum, extension type, mixin
+  /// or named extension; otherwise `null`.
+  Token? _typeName(CompilationUnitMember? declaration) => switch (declaration) {
+    ClassDeclaration() => declaration.namePart.typeName,
+    EnumDeclaration() => declaration.namePart.typeName,
+    ExtensionTypeDeclaration() => declaration.namePart.typeName,
+    MixinDeclaration() => declaration.name,
+    ExtensionDeclaration() => declaration.name,
+    _ => null,
+  };
 }
