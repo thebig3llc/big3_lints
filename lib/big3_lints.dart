@@ -1,15 +1,8 @@
-import 'dart:async';
+/// Custom analysis rules for Big 3 projects.
+///
+/// The analysis server loads this package through `lib/main.dart`; this
+/// library only re-exports the plugin for programmatic use.
+library;
 
-import 'package:analysis_server_plugin/plugin.dart';
-import 'package:analysis_server_plugin/registry.dart';
-import 'package:big3_lints/src/missing_public_docs.dart';
-
-class Big3Lints extends Plugin{
-  @override
-  String get name => 'Big 3 Plugin';
-
-  @override
-  FutureOr<void> register(PluginRegistry registry) {
-    registry.registerWarningRule(MissingPublicDocs());
-  }
-}
+export 'package:big3_lints/src/main.dart';
+export 'package:big3_lints/src/missing_public_docs.dart';
