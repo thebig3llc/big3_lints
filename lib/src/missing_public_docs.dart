@@ -2,6 +2,7 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 
@@ -30,20 +31,53 @@ class MissingPublicDocs extends AnalysisRule {
     RuleContext context,
   ) {
     final visitor = _Visitor(this, context);
+    registry.addCompilationUnit(this, visitor);
     registry.addMethodDeclaration(this, visitor);
     registry.addFieldDeclaration(this, visitor);
   }
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
+  /// File suffixes written by common code generators (build_runner,
+  /// freezed, auto_route, mockito, flutter_gen, protobuf).
+  static const _generatedSuffixes = [
+    '.g.dart',
+    '.freezed.dart',
+    '.gr.dart',
+    '.mocks.dart',
+    '.gen.dart',
+    '.pb.dart',
+    '.pbenum.dart',
+    '.pbgrpc.dart',
+    '.pbjson.dart',
+    '.pbserver.dart',
+  ];
+
+  /// Matches the "do not edit" part of generated-file headers, such as
+  /// `// GENERATED CODE - DO NOT MODIFY BY HAND` or
+  /// `// Do not manually edit this file.`
+  static final _doNotEdit = RegExp(
+    r'do not (manually )?(modify|edit)',
+    caseSensitive: false,
+  );
+
   final AnalysisRule rule;
 
   final RuleContext context;
 
+  /// Whether the compilation unit being visited is generated code.
+  bool _inGeneratedUnit = false;
+
   _Visitor(this.rule, this.context);
 
   @override
+  void visitCompilationUnit(CompilationUnit node) {
+    _inGeneratedUnit = _isGenerated(node);
+  }
+
+  @override
   void visitMethodDeclaration(MethodDeclaration node) {
+    if (_inGeneratedUnit) return;
     if (node.documentationComment != null) return;
     if (_isPrivate(node.name.lexeme)) return;
     if (!_isInPublicDeclaration(node)) return;
@@ -52,6 +86,7 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitFieldDeclaration(FieldDeclaration node) {
+    if (_inGeneratedUnit) return;
     if (node.documentationComment != null) return;
     if (!_isInPublicDeclaration(node)) return;
     for (final variable in node.fields.variables) {
@@ -61,6 +96,23 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   bool _isPrivate(String name) => name.startsWith('_');
+
+  /// Whether [unit] is generated code, based on its file name or on a
+  /// "generated ... do not edit" comment at the top of the file.
+  bool _isGenerated(CompilationUnit unit) {
+    final path = context.currentUnit?.file.path ?? '';
+    if (_generatedSuffixes.any(path.endsWith)) return true;
+
+    final header = StringBuffer();
+    Token? comment = unit.beginToken.precedingComments;
+    while (comment != null) {
+      header.writeln(comment.lexeme);
+      comment = comment.next;
+    }
+    final text = header.toString();
+    return text.toLowerCase().contains('generated') &&
+        _doNotEdit.hasMatch(text);
+  }
 
   /// Whether [node]'s enclosing class/mixin/extension/enum is itself public.
   ///
