@@ -6,8 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `big3_lints` is a Dart analyzer plugin built on `analysis_server_plugin` (the new plugin system, configured with a top-level `plugins:` key, not `analyzer: plugins:`). It also ships a shared lint set at `lib/src/analysis_options.yaml` that builds on `flutter_lints`. Consumers pull it from the private GitHub repo by `git:` URL. It is not published to pub.dev. `README.md` is the user-facing doc for install, config, and rule behavior.
 
-The parent directory's `../CLAUDE.md` describes the chat UI kit packages and does not apply here.
-
 ## Commands
 
 ```sh
