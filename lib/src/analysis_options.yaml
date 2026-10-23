@@ -1,5 +1,11 @@
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
 linter:
   rules:
     - always_declare_return_types
@@ -15,6 +21,30 @@ linter:
     - prefer_if_elements_to_conditional_expressions
     - prefer_single_quotes
     - directives_ordering
+
+    # Async
+    - avoid_void_async
+    - unawaited_futures
+
+    # Docs
+    - document_ignores
+    - missing_code_block_language_in_doc_comment
+
+    # Release safety
+    - avoid_type_to_string
+    - avoid_unused_constructor_parameters
+    - no_adjacent_strings_in_list
+    - no_runtimeType_toString
+    - test_types_in_equals
+    - throw_in_finally
+    - unnecessary_statements
+
+    # Flutter
+    - prefer_final_locals
+    - sized_box_shrink_expand
+    - use_colored_box
+    - use_decorated_box
+    - use_named_constants
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
