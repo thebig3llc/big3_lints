@@ -45,3 +45,80 @@ class _CounterState extends State<Counter> {
   @override
   Widget build(BuildContext context) => const SizedBox();
 }
+
+/// Documented stateful widget with a public state class.
+class Clock extends StatefulWidget {
+  /// Creates a [Clock].
+  const Clock({super.key});
+
+  @override
+  State<Clock> createState() => ClockState();
+}
+
+/// Public state class. Its lifecycle overrides are exempt.
+class ClockState extends State<Clock> {
+  int _ticks = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticks = 1;
+  }
+
+  @override
+  void dispose() {
+    _ticks = 0;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text('$_ticks');
+}
+
+/// Base for value types, like `Equatable` from `package:equatable`.
+abstract class Value {
+  /// The fields compared for equality.
+  List<Object?> get props;
+}
+
+/// Documented value type. Overridden getters, operators and methods are
+/// exempt.
+class Money implements Value {
+  /// Creates an amount of money.
+  const Money(this.cents, this.currency);
+
+  /// Amount in cents.
+  final int cents;
+
+  /// ISO 4217 currency code.
+  final String currency;
+
+  @override
+  List<Object?> get props => [cents, currency];
+
+  @override
+  bool operator ==(Object other) =>
+      other is Money && other.cents == cents && other.currency == currency;
+
+  @override
+  int get hashCode => Object.hash(cents, currency);
+
+  @override
+  String toString() => 'Money($cents $currency)';
+}
+
+/// Interface with a getter.
+abstract class Named {
+  /// Display name.
+  String get name;
+}
+
+/// Documented class that overrides a getter with a field. Overriding fields
+/// are exempt.
+class Person implements Named {
+  /// Creates a person called [name].
+  Person(this.name);
+
+  @override
+  final String name;
+}

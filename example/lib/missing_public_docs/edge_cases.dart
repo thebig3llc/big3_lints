@@ -3,18 +3,29 @@
 
 import 'package:flutter/widgets.dart';
 
-/// Widget with an override.
+/// Widget with overrides.
 class Greeting extends StatelessWidget {
   /// Creates a [Greeting].
   const Greeting({super.key});
 
-  // `build` and `createState` overrides are exempt. Currently NOT flagged.
+  // Members marked `@override` inherit docs from the member they override.
+  // Currently NOT flagged.
   @override
   Widget build(BuildContext context) => const SizedBox();
 
-  // Other overrides inherit docs from the parent. Currently FLAGGED.
   @override
   String toStringShort() => 'Greeting';
+}
+
+/// Class with an override that is missing its annotation.
+class Labeled {
+  /// Creates a [Labeled].
+  const Labeled();
+
+  // The rule checks for the `@override` annotation, not the class hierarchy,
+  // so an unannotated override is reported. Currently FLAGGED.
+  // ignore: annotate_overrides
+  String toString() => 'Labeled';
 }
 
 // Public members inside a private class aren't part of the public API.
