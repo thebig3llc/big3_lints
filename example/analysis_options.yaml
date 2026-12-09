@@ -11,3 +11,10 @@ analyzer:
 plugins:
   big3_lints:
     path: ../
+
+# Files each big3_lints rule skips. Patterns are globs relative to this file,
+# like `analyzer: exclude:`.
+big3_lints:
+  missing_public_docs:
+    exclude:
+      - "**/firebase_options*.dart"

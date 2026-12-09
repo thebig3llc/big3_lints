@@ -5,6 +5,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:big3_lints/src/rule_excludes.dart';
 
 /// Reports public types, methods and fields that have no `///` documentation
 /// comment.
@@ -23,6 +24,10 @@ class MissingPublicDocs extends AnalysisRule {
         description: 'Public members should have documentation comments (///)',
       );
 
+  /// Files skipped through `analysis_options.yaml`. Kept on the rule so the
+  /// parsed patterns are reused across libraries.
+  late final RuleExcludes _excludes = RuleExcludes(name);
+
   @override
   LintCode get diagnosticCode => code;
 
@@ -31,7 +36,7 @@ class MissingPublicDocs extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
-    final visitor = _Visitor(this, context);
+    final visitor = _Visitor(this, context, _excludes);
     registry.addCompilationUnit(this, visitor);
     registry.addClassDeclaration(this, visitor);
     registry.addEnumDeclaration(this, visitor);
@@ -74,14 +79,20 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   final RuleContext context;
 
-  /// Whether the compilation unit being visited is generated code.
-  bool _inGeneratedUnit = false;
+  final RuleExcludes excludes;
 
-  _Visitor(this.rule, this.context);
+  /// Whether the compilation unit being visited is skipped: test code, a file
+  /// excluded in `analysis_options.yaml`, or generated code.
+  bool _skipUnit = false;
+
+  _Visitor(this.rule, this.context, this.excludes);
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    _inGeneratedUnit = _isGenerated(node);
+    _skipUnit =
+        context.isInTestDirectory ||
+        excludes.isExcluded(context) ||
+        _isGenerated(node);
   }
 
   @override
@@ -106,7 +117,7 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (_inGeneratedUnit) return;
+    if (_skipUnit) return;
     if (node.documentationComment != null) return;
     if (_isPrivate(node.name.lexeme)) return;
     if (_isWidgetOverride(node)) return;
@@ -116,7 +127,7 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitFieldDeclaration(FieldDeclaration node) {
-    if (_inGeneratedUnit) return;
+    if (_skipUnit) return;
     if (node.documentationComment != null) return;
     if (!_isInPublicDeclaration(node)) return;
     for (final variable in node.fields.variables) {
@@ -129,7 +140,7 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   /// Reports [node] if it is an undocumented public type declaration.
   void _visitTypeDeclaration(CompilationUnitMember node) {
-    if (_inGeneratedUnit) return;
+    if (_skipUnit) return;
     if (node.documentationComment != null) return;
     final name = _typeName(node);
     if (name == null || _isPrivate(name.lexeme)) return;
