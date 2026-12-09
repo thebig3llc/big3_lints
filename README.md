@@ -124,6 +124,34 @@ plugins:
       missing_public_docs: warning # or false to turn it off
 ```
 
+### Skip files for a rule
+
+List glob patterns under a top-level `big3_lints` key in your project's
+`analysis_options.yaml` to skip files for one rule. This is useful for
+generated files the rule can't detect, such as `firebase_options.dart` from
+older FlutterFire CLI versions:
+
+```yaml
+big3_lints:
+  missing_public_docs:
+    exclude:
+      - lib/firebase_options.dart
+      - lib/firebase_options_*.dart # per-flavor output
+```
+
+- Patterns are globs relative to the package root, like `analyzer: exclude:`.
+  `lib/firebase_options.dart` matches only that file;
+  `**/firebase_options.dart` matches it in any directory.
+- `big3_lints` is its own top-level key, not part of `plugins: big3_lints:`.
+  The analyzer warns about extra keys under `plugins`.
+- Only the `analysis_options.yaml` at the package root is read. Sections in
+  files pulled in with `include:` are ignored.
+- Unlike `analyzer: exclude:`, other lints still run on these files.
+- Restart the analysis server after changing the list.
+- A malformed section, such as an `exclude` that isn't a list or an invalid
+  glob, makes `dart analyze` fail with a `FormatException` that names the
+  problem.
+
 ### Ignore a diagnostic in code
 
 Prefix the rule name with the plugin name. The shared lint set enables
@@ -169,6 +197,10 @@ It does **not** report:
   `// GENERATED CODE - DO NOT MODIFY BY HAND`). Files with
   `// ignore_for_file: type=lint`, such as `flutter gen-l10n` output, are
   also skipped.
+- files in the package's test directories: `test/`, `integration_test/`,
+  `test_driver/`, and `testing/`
+- files matched by the rule's `exclude` patterns (see
+  [Skip files for a rule](#skip-files-for-a-rule))
 
 Other members annotated with `@override`, such as `toString`, **are** reported.
 
@@ -214,6 +246,11 @@ access as step 1, because the plugin is fetched the first time it runs.
    still exits successfully when the plugin fails to load, so check the
    output rather than the exit code.
 
+**`dart analyze` fails with `FormatException: big3_lints: ...`.** The
+`big3_lints` section of `analysis_options.yaml` is malformed. The message
+names the file and the key to fix. See
+[Skip files for a rule](#skip-files-for-a-rule).
+
 **The plugin doesn't pick up a newer version.** The analysis server caches
 built plugins in `~/.dartServer/.plugin_manager/`. Delete that directory and
 restart the analysis server so the plugin is fetched and built again.
@@ -227,6 +264,7 @@ lib/
   src/
     main.dart                   # Big3Lints plugin: registers rules
     missing_public_docs.dart    # missing_public_docs rule
+    rule_excludes.dart          # Per-rule `exclude` globs from analysis_options.yaml
     analysis_options.yaml       # Shared lint set
 example/                        # Flutter app that uses the plugin via `path: ../`
 ```
