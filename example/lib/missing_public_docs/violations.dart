@@ -33,6 +33,38 @@ enum Status { // expect_lint: missing_public_docs
   bool get isActive => this == Status.active; // expect_lint: missing_public_docs
 }
 
+/// Constructors need docs even when the class has them.
+class Account {
+  Account(this.id); // expect_lint: missing_public_docs
+
+  Account.guest() : id = 'guest'; // expect_lint: missing_public_docs
+
+  const Account.empty() : id = ''; // expect_lint: missing_public_docs
+
+  factory Account.fromJson(Map<String, Object?> json) => // expect_lint: missing_public_docs
+      Account(json['id']! as String);
+
+  // Private constructors are exempt.
+  Account._internal() : id = 'internal';
+
+  /// The account id.
+  final String id;
+
+  /// Keeps the private constructor referenced so it isn't reported as unused.
+  static Account internal() => Account._internal();
+}
+
+// The type and its representation field `value`.
+extension type UserId(int value) { // expect_lint: missing_public_docs (x2)
+  UserId.zero() : this(0); // expect_lint: missing_public_docs
+}
+
+/// Primary constructor parameters marked `final` or `var` declare fields, so
+/// they need docs too.
+class Rect(final int width, final int height) {} // expect_lint: missing_public_docs (x2)
+
+class LoggedConfig = Config with Loggable; // expect_lint: missing_public_docs
+
 // A regular (non-doc) comment does not count as documentation.
 class Config { // expect_lint: missing_public_docs
   // Not a doc comment.

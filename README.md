@@ -172,23 +172,44 @@ String legacyField = '';
 
 | Rule | Default | Description |
 |------|---------|-------------|
-| `missing_public_docs` | `info`, enabled | Public types, methods, and fields must have a doc comment. |
+| `missing_public_docs` | `info`, enabled | Public types, methods, constructors, and fields must have a doc comment. |
 
 ### `missing_public_docs`
 
 Reports public types and members that have no documentation comment (`///` or
 `/** */`):
 
-- classes, mixins, enums, extension types, and named extensions
+- classes, class type aliases (`class A = B with C;`), mixins, enums,
+  extension types, and named extensions
 - methods, getters, setters, and fields declared in those types
+- fields declared by primary constructor parameters: parameters marked
+  `final` or `var`, and an extension type's representation field. Put the
+  doc comment before the parameter:
+
+  ```dart
+  /// A user id.
+  extension type UserId(
+    /// The raw id.
+    int value
+  ) {}
+  ```
+
+- constructors (unnamed, named, `const`, and `factory`) declared in classes
+  and extension types, so their docs show in hovers and completion popups
 
 It does **not** report:
 
-- private members (names starting with `_`)
+- private members (names starting with `_`), including private named
+  constructors such as `Foo._()`
 - members of private types
 - members of unnamed extensions
 - top-level functions and variables
-- constructors
+- enum constructors. Only the enum itself can call them.
+- primary constructors declared in the type header, such as
+  `class Rect(final int width, final int height)`. The type's doc comment
+  covers the constructor; the fields its parameters declare are still
+  reported. Parameters without `final` or `var` declare no field and are not
+  reported.
 - members annotated with `@override`, such as `build`, `initState`,
   `dispose`, `props`, `toString`, and `==`. They inherit the docs of the
   member they override. Only the annotation is checked, so an override
@@ -213,12 +234,16 @@ It does **not** report:
 
 ```dart
 class UserService {        // missing_public_docs
+  UserService();           // missing_public_docs
   String baseUrl = '';     // missing_public_docs
   void fetchUser() {}      // missing_public_docs
 }
 
 /// Talks to the user API.
 class UserService {
+  /// Creates a service that talks to the production API.
+  UserService();
+
   /// Base URL for API requests.
   String baseUrl = '';
 
