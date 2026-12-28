@@ -48,6 +48,11 @@ linter:
     - use_colored_box
     - use_decorated_box
     - use_named_constants
+    - unnecessary_library_directive
+    - avoid_function_literals_in_foreach_calls
+    - prefer_for_elements_to_map_fromIterable
+    - prefer_function_declarations_over_variables
+    - unnecessary_to_list_in_spreads
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
