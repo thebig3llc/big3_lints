@@ -24,7 +24,7 @@ class RuleExcludes {
   final Map<String, ({int modificationStamp, List<Glob> globs})> _cache = {};
 
   /// Creates the excludes for the rule named [ruleName].
-  RuleExcludes(this.ruleName);
+  new(this.ruleName);
 
   /// Whether the unit being analyzed in [context] matches one of the rule's
   /// exclude patterns.

@@ -18,7 +18,7 @@ class MissingPublicDocs extends AnalysisRule {
   );
 
   /// Creates the rule.
-  MissingPublicDocs()
+  new()
     : super(
         name: 'missing_public_docs',
         description: 'Public members should have documentation comments (///)',
@@ -95,7 +95,7 @@ class _Visitor extends SimpleAstVisitor<void> {
   /// excluded in `analysis_options.yaml`, or generated code.
   bool _skipUnit = false;
 
-  _Visitor(this.rule, this.context, this.excludes);
+  new(this.rule, this.context, this.excludes);
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
