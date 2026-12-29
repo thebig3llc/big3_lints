@@ -7,8 +7,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:big3_lints/src/rule_excludes.dart';
 
-/// Reports public types, methods and fields that have no `///` documentation
-/// comment.
+/// Reports public types, methods, constructors and fields that have no `///`
+/// documentation comment.
 class MissingPublicDocs extends AnalysisRule {
   /// The diagnostic reported by this rule.
   static const LintCode code = LintCode(
@@ -39,10 +39,13 @@ class MissingPublicDocs extends AnalysisRule {
     final visitor = _Visitor(this, context, _excludes);
     registry.addCompilationUnit(this, visitor);
     registry.addClassDeclaration(this, visitor);
+    registry.addClassTypeAlias(this, visitor);
     registry.addEnumDeclaration(this, visitor);
     registry.addExtensionDeclaration(this, visitor);
     registry.addExtensionTypeDeclaration(this, visitor);
     registry.addMixinDeclaration(this, visitor);
+    registry.addConstructorDeclaration(this, visitor);
+    registry.addPrimaryConstructorDeclaration(this, visitor);
     registry.addMethodDeclaration(this, visitor);
     registry.addFieldDeclaration(this, visitor);
   }
@@ -107,6 +110,9 @@ class _Visitor extends SimpleAstVisitor<void> {
       _visitTypeDeclaration(node);
 
   @override
+  void visitClassTypeAlias(ClassTypeAlias node) => _visitTypeDeclaration(node);
+
+  @override
   void visitEnumDeclaration(EnumDeclaration node) =>
       _visitTypeDeclaration(node);
 
@@ -121,6 +127,50 @@ class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitMixinDeclaration(MixinDeclaration node) =>
       _visitTypeDeclaration(node);
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) {
+    if (_skipUnit) return;
+    if (node.documentationComment != null) return;
+    // `name` is null for an unnamed constructor.
+    final name = node.name;
+    if (name != null && _isPrivate(name.lexeme)) return;
+    // Enum constructors can only be called inside the enum, so callers never
+    // see their docs.
+    if (node.thisOrAncestorOfType<CompilationUnitMember>() is EnumDeclaration) {
+      return;
+    }
+    if (!_isInPublicDeclaration(node)) return;
+    // `typeName` is null for the `new()` / `factory()` syntax, which has no
+    // type name to point at.
+    rule.reportAtToken(
+      name ?? node.typeName?.token ?? node.firstTokenAfterCommentAndMetadata,
+    );
+  }
+
+  /// Reports the undocumented public fields that [node]'s parameters declare.
+  /// The constructor itself is covered by the type's doc comment.
+  @override
+  void visitPrimaryConstructorDeclaration(PrimaryConstructorDeclaration node) {
+    if (_skipUnit) return;
+    if (!_isInPublicDeclaration(node)) return;
+    final isExtensionType =
+        node.thisOrAncestorOfType<CompilationUnitMember>()
+            is ExtensionTypeDeclaration;
+    for (final (index, parameter) in node.formalParameters.parameters.indexed) {
+      // An extension type's first parameter declares its representation
+      // field, with or without `final`.
+      final isRepresentation =
+          isExtensionType && index == 0 && parameter is RegularFormalParameter;
+      if (!isRepresentation && !_isDeclaring(parameter)) continue;
+      if (parameter.documentationComment != null) continue;
+      if (_isOverride(parameter.metadata)) continue;
+      // `name` is only null in code that doesn't parse.
+      final name = parameter.name;
+      if (name == null || _isPrivate(name.lexeme)) continue;
+      rule.reportAtToken(name);
+    }
+  }
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
@@ -145,6 +195,13 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   bool _isPrivate(String name) => name.startsWith('_');
+
+  /// Whether [parameter] of a primary constructor declares a field, which it
+  /// does when marked `final` or `var`.
+  bool _isDeclaring(FormalParameter parameter) {
+    final keyword = parameter.constFinalOrVarKeyword?.keyword;
+    return keyword == Keyword.FINAL || keyword == Keyword.VAR;
+  }
 
   /// Reports [node] if it is an undocumented public type declaration.
   void _visitTypeDeclaration(CompilationUnitMember node) {
@@ -194,10 +251,11 @@ class _Visitor extends SimpleAstVisitor<void> {
     return name != null && !_isPrivate(name.lexeme);
   }
 
-  /// The name of [declaration] if it is a class, enum, extension type, mixin
-  /// or named extension; otherwise `null`.
+  /// The name of [declaration] if it is a class, class type alias, enum,
+  /// extension type, mixin or named extension; otherwise `null`.
   Token? _typeName(CompilationUnitMember? declaration) => switch (declaration) {
     ClassDeclaration() => declaration.namePart.typeName,
+    ClassTypeAlias() => declaration.name,
     EnumDeclaration() => declaration.namePart.typeName,
     ExtensionTypeDeclaration() => declaration.namePart.typeName,
     MixinDeclaration() => declaration.name,

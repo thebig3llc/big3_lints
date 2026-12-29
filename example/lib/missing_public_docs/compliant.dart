@@ -113,6 +113,65 @@ abstract class Named {
   String get name;
 }
 
+/// Documented class with documented named and factory constructors.
+class Session {
+  /// Creates a session for [user].
+  Session(this.user);
+
+  /// Creates a session with no signed-in user.
+  Session.anonymous() : user = '';
+
+  /// Reads a session from [json].
+  factory Session.fromJson(Map<String, Object?> json) =>
+      Session(json['user']! as String);
+
+  // Private constructors are exempt.
+  Session._restored() : user = 'restored';
+
+  /// The signed-in user, or empty when anonymous.
+  final String user;
+
+  /// Restores the last session.
+  static Session restore() => Session._restored();
+}
+
+/// Documented enum. Enum constructors are exempt because only the enum itself
+/// can call them.
+enum Priority {
+  /// Low priority.
+  low(1),
+
+  /// High priority.
+  high(2);
+
+  const Priority(this.weight);
+
+  /// Sort weight.
+  final int weight;
+}
+
+/// Documented class whose primary constructor declares documented fields.
+class Rect(
+  /// Width in pixels.
+  final int width,
+
+  /// Height in pixels.
+  final int height,
+) {}
+
+/// Documented extension type with a documented representation field.
+extension type UserId(
+  /// The raw id.
+  int value
+) {}
+
+/// Documented class type alias.
+class LoggedService = UserService with Loggable;
+
+/// Documented class whose primary constructor declares an overriding field.
+/// Overriding fields are exempt.
+class Pet(@override final String name) implements Named {}
+
 /// Documented class that overrides a getter with a field. Overriding fields
 /// are exempt.
 class Person implements Named {

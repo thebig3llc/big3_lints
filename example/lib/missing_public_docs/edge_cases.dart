@@ -43,7 +43,8 @@ class UndocumentedClass {}
 int topLevelCounter = 0;
 void topLevelFunction() {}
 
-// Constructors are not visited by the rule. Currently NOT flagged.
+// An undocumented constructor in a documented class, so the constructor has
+// no info in hovers or completion popups. Currently FLAGGED.
 /// Documented class, undocumented constructor.
 class Point {
   Point(this.x, this.y);
@@ -53,6 +54,30 @@ class Point {
 
   /// Y coordinate.
   final int y;
+}
+
+// Enum constructors can only be called inside the enum, so callers never see
+// their docs. Currently NOT flagged.
+/// Documented enum, undocumented constructor.
+enum Size {
+  /// Small.
+  small(8),
+
+  /// Large.
+  large(16);
+
+  const Size(this.pixels);
+
+  /// Size in pixels.
+  final int pixels;
+}
+
+// A primary constructor parameter without `final` or `var` doesn't declare a
+// field, so it isn't public API. Currently NOT flagged.
+/// Documented class with a plain primary constructor parameter.
+class Scaled(int factor) {
+  /// The factor, doubled.
+  final int doubled = factor * 2;
 }
 
 /// Keeps the private class referenced so it isn't reported as unused.
