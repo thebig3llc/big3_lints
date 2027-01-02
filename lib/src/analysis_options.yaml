@@ -6,45 +6,63 @@ analyzer:
     strict-inference: true
     strict-raw-types: true
 
+formatter: 
+  trailing_commas: preserve
+
 linter:
   rules:
-    - always_declare_return_types
-    - always_use_package_imports
+    # Async and resources
+    - avoid_void_async
     - cancel_subscriptions
     - close_sinks
-    - comment_references
-    - only_throw_errors
+    - unawaited_futures
+
+    # Collections
+    - avoid_function_literals_in_foreach_calls
+    - prefer_for_elements_to_map_fromIterable
+    - prefer_if_elements_to_conditional_expressions
+    - unnecessary_to_list_in_spreads
+
+    # Const and final
     - prefer_const_constructors
     - prefer_const_declarations
     - prefer_const_literals_to_create_immutables
     - prefer_final_in_for_each
-    - prefer_if_elements_to_conditional_expressions
-    - prefer_single_quotes
-    - directives_ordering
+    - prefer_final_locals
+    - use_named_constants
 
-    # Async
-    - avoid_void_async
-    - unawaited_futures
-
-    # Docs
-    - document_ignores
-    - missing_code_block_language_in_doc_comment
-
-    # Release safety
-    - avoid_type_to_string
+    # Correctness
     - avoid_unused_constructor_parameters
     - no_adjacent_strings_in_list
-    - no_runtimeType_toString
+    - only_throw_errors
     - test_types_in_equals
     - throw_in_finally
     - unnecessary_statements
 
-    # Flutter
-    - prefer_final_locals
+    # Docs
+    - comment_references
+    - document_ignores
+    - missing_code_block_language_in_doc_comment
+
+    # Flutter widgets
     - sized_box_shrink_expand
     - use_colored_box
     - use_decorated_box
-    - use_named_constants
+
+    # Imports and libraries
+    - always_use_package_imports
+    - directives_ordering
+    - unnecessary_library_directive
+
+    # Release safety
+    - avoid_type_to_string
+    - no_runtimeType_toString
+
+    # Style
+    - always_declare_return_types
+    - prefer_function_declarations_over_variables
+    - prefer_single_quotes
+    - unnecessary_type_name_in_constructor
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

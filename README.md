@@ -8,7 +8,7 @@ built-in lints.
 
 ## Requirements
 
-- Dart SDK 3.12.4 or newer (`dart --version`).
+- Dart SDK 3.13.0 or newer (`dart --version`).
 - Read access to `github.com/thebig3llc/big3_lints` (the repository is
   private), with Git able to authenticate over HTTPS without prompting. On
   macOS, signing in once with Git stores the credentials in the Keychain;
